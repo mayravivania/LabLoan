@@ -1,0 +1,18 @@
+{
+  "function_name": "labloan-api",
+  "region": "us-east-1",
+  "runtime": "python3.12",
+  "architecture": "x86_64",
+  "handler": "lambda_function.lambda_handler",
+  "memory_size": 128,
+  "timeout": 15,
+  "ephemeral_storage": 512,
+  "execution_role": "LabRole",
+  "environment_variables": {
+    "BUCKET_NAME": "labloan-storage-538308"
+  },
+  "function_url": {
+    "auth_type": "AWS_IAM",
+    "invoke_mode": "BUFFERED"
+  }
+}
