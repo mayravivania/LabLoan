@@ -1,82 +1,56 @@
 # Rencana Deployment LabLoan
 
-## 1. Lingkungan AWS
+## Lingkungan AWS
 
-Aplikasi LabLoan menggunakan AWS Academy Cloud Foundations Sandbox dengan region US East (N. Virginia) atau us-east-1.
+Aplikasi menggunakan AWS Academy Cloud Foundations Sandbox dengan region us-east-1.
 
-Seluruh resource AWS dibuat pada region yang sama untuk menyesuaikan dengan batasan lingkungan sandbox.
+## Konfigurasi Amazon S3
 
-## 2. Konfigurasi Penyimpanan
+Buat general purpose bucket dengan nama unik. Aktifkan Block Public Access, nonaktifkan ACL, dan gunakan enkripsi SSE-S3.
 
-Membuat Amazon S3 general purpose bucket sebagai media penyimpanan data peminjaman dengan konfigurasi:
+Data peminjaman disimpan sebagai objek JSON dengan prefix loans/.
 
-- Block Public Access: aktif.
-- Object Ownership: ACLs disabled.
-- Default Encryption: SSE-S3.
-- Bucket Versioning: nonaktif.
+## Konfigurasi AWS Lambda
 
-Setiap data peminjaman disimpan sebagai objek JSON terpisah pada prefix loans/.
+- Function name: labloan-api
+- Runtime: Python 3.12
+- Architecture: x86_64
+- Handler: lambda_function.lambda_handler
+- Execution role: LabRole
+- Memory: 128 MB
+- Timeout: 15 detik
+- Ephemeral storage: 512 MB
 
-## 3. Deployment Backend
+Tambahkan environment variable BUCKET_NAME dengan nama bucket yang telah dibuat.
 
-Membuat AWS Lambda function dengan konfigurasi:
+Masukkan source code dari backend/lambda_function.py dan lakukan deployment.
 
-- Function name: labloan-api.
-- Runtime: Python 3.12.
-- Architecture: x86_64.
-- Execution role: LabRole.
-- Memory: 128 MB.
-- Timeout: 15 detik.
+## Konfigurasi HTTP Endpoint
 
-Environment variable BUCKET_NAME digunakan untuk menyimpan nama S3 bucket yang digunakan oleh aplikasi.
+Buat Lambda Function URL menggunakan AWS_IAM authentication dan BUFFERED invocation mode.
 
-Kode backend pada file lambda_function.py dimasukkan ke AWS Lambda dan dilakukan deployment.
+Salin Function URL yang dihasilkan AWS.
 
-## 4. Konfigurasi HTTP Endpoint
+## Konfigurasi Postman
 
-Membuat Lambda Function URL dengan konfigurasi:
+Buat collection dan gunakan AWS Signature pada bagian Authorization.
 
-- Authentication type: AWS_IAM.
-- Invoke mode: BUFFERED.
+Atur region us-east-1 dan service name lambda.
 
-Lambda Function URL digunakan sebagai pengganti Amazon API Gateway karena keterbatasan hak akses pada AWS Sandbox.
+Gunakan kredensial sementara AWS Lab yang valid, termasuk Session Token. Jangan menyimpan kredensial tersebut pada repository.
 
-Proses routing berdasarkan HTTP method dan request path ditangani langsung oleh kode AWS Lambda.
+Tambahkan variable base_url dengan Function URL yang tersedia.
 
-## 5. Pengujian Sistem
+## Verifikasi Deployment
 
-Pengujian dilakukan dalam dua tahap.
+Jalankan GET /loans untuk memastikan Lambda dapat diakses dan membaca penyimpanan S3.
 
-Tahap pertama adalah pengujian langsung melalui Lambda Test Event untuk memastikan AWS Lambda dapat terhubung dengan Amazon S3.
+Lanjutkan pengujian POST, GET, PUT, DELETE, validasi input, persistensi data, keamanan, serta failure/recovery.
 
-Tahap kedua adalah pengujian end-to-end menggunakan Postman melalui Lambda Function URL dengan autentikasi AWS Signature Version 4.
+## Reproduksibilitas
 
-Pengujian mencakup:
+Template konfigurasi tersedia pada folder config/, sedangkan source code tersedia pada folder backend/.
 
-- POST untuk menambahkan data peminjaman.
-- GET untuk menampilkan data peminjaman.
-- PUT untuk memperbarui data dan status peminjaman.
-- DELETE untuk menghapus data peminjaman.
-- Validasi input dan penanganan kesalahan.
+Nama bucket dan Function URL dapat berubah setiap deployment ulang sehingga harus disesuaikan dengan resource yang benar-benar dibuat.
 
-## 6. Keamanan dan Monitoring
-
-Amazon S3 dikonfigurasi sebagai private bucket untuk mencegah akses langsung dari publik.
-
-AWS Lambda menggunakan IAM execution role untuk mendapatkan izin membaca, menulis, dan menghapus objek pada Amazon S3.
-
-Lambda Function URL menggunakan autentikasi AWS_IAM untuk membatasi akses terhadap endpoint.
-
-Amazon CloudWatch digunakan untuk mencatat aktivitas eksekusi, memantau kesalahan, dan membantu proses debugging.
-
-## 7. Pengelolaan Biaya
-
-Untuk menghemat kredit AWS, aplikasi menggunakan pendekatan serverless tanpa EC2, RDS, atau virtual machine lainnya.
-
-Penggunaan resource disesuaikan dengan kebutuhan pengujian berskala kecil dan sisa kredit AWS dipantau secara berkala.
-
-## 8. Reproduksibilitas Infrastruktur
-
-Lingkungan AWS Sandbox bersifat sementara sehingga resource yang dibuat dapat terhapus setelah sesi berakhir.
-
-Oleh karena itu, seluruh kode program, konfigurasi infrastruktur, diagram arsitektur, serta bukti pengujian disimpan dalam repository GitHub agar proses deployment dapat dilakukan kembali.
+Setelah pengujian selesai, lakukan cleanup sesuai panduan pada docs/cleanup.md.
