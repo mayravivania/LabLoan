@@ -1,0 +1,9 @@
+{
+  "requestContext": {
+    "http": {
+      "method": "POST"
+    }
+  },
+  "rawPath": "/loans",
+  "body": "{\"borrower_name\":\"Persistence Test\",\"borrower_id\":\"TEST001\",\"equipment_name\":\"Oscilloscope\",\"quantity\":1,\"purpose\":\"Data Persistence Testing\",\"loan_date\":\"2026-12-07\",\"due_date\":\"2026-12-10\"}"
+}

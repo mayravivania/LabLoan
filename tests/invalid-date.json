@@ -1,0 +1,9 @@
+{
+  "requestContext": {
+    "http": {
+      "method": "POST"
+    }
+  },
+  "rawPath": "/loans",
+  "body": "{\"borrower_name\":\"Test User\",\"borrower_id\":\"TEST003\",\"equipment_name\":\"Arduino Uno\",\"quantity\":1,\"purpose\":\"Testing\",\"loan_date\":\"2026-12-07\",\"due_date\":\"2026-12-05\"}"
+}

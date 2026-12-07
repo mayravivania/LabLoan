@@ -1,0 +1,9 @@
+{
+  "requestContext": {
+    "http": {
+      "method": "PUT"
+    }
+  },
+  "rawPath": "/loans/id-tidak-ada",
+  "body": "{\"status\":\"Borrowed\"}"
+}
