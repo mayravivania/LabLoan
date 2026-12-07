@@ -2,14 +2,16 @@ import json
 import os
 import uuid
 import logging
+import base64
+
 from datetime import date, datetime, timezone
 
 import boto3
 from botocore.exceptions import ClientError
 
-
 # AWS Configuration
 s3 = boto3.client("s3")
+
 BUCKET_NAME = os.environ["BUCKET_NAME"]
 PREFIX = "loans/"
 
@@ -23,8 +25,7 @@ VALID_STATUSES = {
     "Rejected"
 }
 
-
-# HTTP Response
+# Helper Functions
 def response(status_code, data=None):
     return {
         "statusCode": status_code,
@@ -33,7 +34,6 @@ def response(status_code, data=None):
         },
         "body": json.dumps(data) if data is not None else ""
     }
-
 
 def current_time():
     return datetime.now(timezone.utc).isoformat()
@@ -44,15 +44,22 @@ def object_key(loan_id):
 
 
 def parse_body(event):
-    body = json.loads(event.get("body") or "{}")
+    raw_body = event.get("body") or "{}"
+
+    if event.get("isBase64Encoded"):
+        raw_body = base64.b64decode(
+            raw_body
+        ).decode("utf-8")
+
+    body = json.loads(raw_body)
 
     if not isinstance(body, dict):
         raise ValueError("Request body must be an object")
 
     return body
 
+# Input Validation
 
-# Validate Loan Data
 def validate_loan(data):
     required_fields = [
         "borrower_name",
@@ -68,41 +75,74 @@ def validate_loan(data):
         if field not in data or data[field] is None:
             raise ValueError(f"{field} is required")
 
-        if isinstance(data[field], str) and not data[field].strip():
-            raise ValueError(f"{field} cannot be empty")
+        if isinstance(data[field], str):
+            if not data[field].strip():
+                raise ValueError(
+                    f"{field} cannot be empty"
+                )
 
-    for field in [
+    string_fields = [
         "borrower_name",
         "borrower_id",
         "equipment_name",
         "purpose"
-    ]:
+    ]
+
+    for field in string_fields:
         if not isinstance(data[field], str):
-            raise ValueError(f"{field} must be a string")
+            raise ValueError(
+                f"{field} must be a string"
+            )
 
-    if type(data["quantity"]) is not int or data["quantity"] <= 0:
-        raise ValueError("Quantity must be a positive integer")
+    if type(data["quantity"]) is not int:
+        raise ValueError(
+            "Quantity must be a positive integer"
+        )
 
-    loan_date = date.fromisoformat(data["loan_date"])
-    due_date = date.fromisoformat(data["due_date"])
+    if data["quantity"] <= 0:
+        raise ValueError(
+            "Quantity must be a positive integer"
+        )
+
+    loan_date = date.fromisoformat(
+        data["loan_date"]
+    )
+
+    due_date = date.fromisoformat(
+        data["due_date"]
+    )
 
     if due_date < loan_date:
-        raise ValueError("Due date cannot be before loan date")
+        raise ValueError(
+            "Due date cannot be before loan date"
+        )
+
+    if not isinstance(data["status"], str):
+        raise ValueError("Invalid loan status")
 
     if data["status"] not in VALID_STATUSES:
         raise ValueError("Invalid loan status")
 
     if data["status"] == "Returned":
         if not data.get("return_date"):
-            raise ValueError("Return date is required")
+            raise ValueError(
+                "Return date is required"
+            )
 
-        return_date = date.fromisoformat(data["return_date"])
+        return_date = date.fromisoformat(
+            data["return_date"]
+        )
 
         if return_date < loan_date:
-            raise ValueError("Invalid return date")
+            raise ValueError(
+                "Invalid return date"
+            )
 
 
-# Read One S3 Object
+# ==========================================
+# Read Individual S3 Object
+# ==========================================
+
 def read_loan(loan_id):
     try:
         result = s3.get_object(
@@ -122,8 +162,8 @@ def read_loan(loan_id):
 
         raise
 
-
 # CREATE - POST /loans
+
 def create_loan(event):
     body = parse_body(event)
 
@@ -158,12 +198,13 @@ def create_loan(event):
         "data": loan
     })
 
-
 # READ - GET /loans
 def get_loans():
     loans = []
 
-    paginator = s3.get_paginator("list_objects_v2")
+    paginator = s3.get_paginator(
+        "list_objects_v2"
+    )
 
     pages = paginator.paginate(
         Bucket=BUCKET_NAME,
@@ -189,7 +230,9 @@ def get_loans():
             loans.append(loan)
 
     loans.sort(
-        key=lambda item: item.get("created_at", ""),
+        key=lambda item: item.get(
+            "created_at", ""
+        ),
         reverse=True
     )
 
@@ -198,7 +241,6 @@ def get_loans():
         "total": len(loans),
         "data": loans
     })
-
 
 # UPDATE - PUT /loans/{id}
 def update_loan(event, loan_id):
@@ -224,13 +266,32 @@ def update_loan(event, loan_id):
     ]
 
     transitions = {
-        "Pending": {"Pending", "Borrowed", "Rejected"},
-        "Borrowed": {"Borrowed", "Returned"},
-        "Returned": {"Returned"},
-        "Rejected": {"Rejected"}
+        "Pending": {
+            "Pending",
+            "Borrowed",
+            "Rejected"
+        },
+        "Borrowed": {
+            "Borrowed",
+            "Returned"
+        },
+        "Returned": {
+            "Returned"
+        },
+        "Rejected": {
+            "Rejected"
+        }
     }
 
-    new_status = body.get("status", loan["status"])
+    new_status = body.get(
+        "status",
+        loan["status"]
+    )
+
+    if not isinstance(new_status, str):
+        return response(400, {
+            "message": "Invalid loan status"
+        })
 
     if new_status not in transitions[loan["status"]]:
         return response(400, {
@@ -243,7 +304,10 @@ def update_loan(event, loan_id):
 
     if loan["status"] == "Returned":
         if not loan.get("return_date"):
-            loan["return_date"] = date.today().isoformat()
+            loan["return_date"] = (
+                date.today().isoformat()
+            )
+
     else:
         loan["return_date"] = None
 
@@ -262,7 +326,6 @@ def update_loan(event, loan_id):
         "message": "Loan updated successfully",
         "data": loan
     })
-
 
 # DELETE - DELETE /loans/{id}
 def delete_loan(loan_id):
@@ -285,7 +348,6 @@ def delete_loan(loan_id):
 
     return response(204)
 
-
 # Main Lambda Handler
 def lambda_handler(event, context):
     try:
@@ -295,16 +357,16 @@ def lambda_handler(event, context):
             "http", {}
         ).get("method")
 
-        path = event.get("rawPath", "").rstrip("/")
-
-        # Extract loan ID from URL
-        params = event.get("pathParameters") or {}
-        loan_id = params.get("id")
+        path = event.get(
+            "rawPath", ""
+        ).rstrip("/")
 
         parts = path.strip("/").split("/")
 
-        if not loan_id:
-            if len(parts) == 2 and parts[0] == "loans":
+        loan_id = None
+
+        if len(parts) == 2:
+            if parts[0] == "loans":
                 loan_id = parts[1]
 
         logger.info(

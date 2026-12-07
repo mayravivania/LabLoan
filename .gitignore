@@ -1,10 +1,31 @@
+# Python
 __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Environment variables
 .env
 .env.*
+!.env.example
+
+# AWS credentials
 .aws/
-.vscode/
+credentials
+credentials.json
 *.pem
+*.ppk
+
+# Local IDE
+.vscode/
+.idea/
+
+# Sensitive Postman environments
+*.postman_environment.json
+
+# Archives
 *.zip
+
+# OS files
+.DS_Store
+Thumbs.db
