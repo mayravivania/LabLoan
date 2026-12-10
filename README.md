@@ -1,11 +1,11 @@
-# LabLoan — Laboratory Equipment Loan Management System
+# LabLoan: Laboratory Equipment Loan Management System
 
 ## Identitas Proyek
 
 - Nama: Mayravivania Syahda Charisa
 - NIU: 538308
 - Mata Kuliah: Cloud Computing
-- Track: Track C — Serverless
+- Track: Track C: Serverless
 
 ## Deskripsi Proyek
 
@@ -135,7 +135,3 @@ Aplikasi belum memiliki frontend, autentikasi pengguna pada level aplikasi, peng
 S3 digunakan sebagai object storage untuk aplikasi sederhana dan tidak menyediakan kemampuan relational database.
 
 AWS Sandbox bersifat sementara sehingga resource dapat terhapus ketika sesi lab berakhir. Dokumentasi deployment dan source code disediakan agar infrastruktur dapat dibuat kembali.
-
-## Repository
-
-https://github.com/mayravivania/LabLoan
